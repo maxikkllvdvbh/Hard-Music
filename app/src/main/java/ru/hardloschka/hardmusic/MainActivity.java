@@ -116,7 +116,7 @@ public class MainActivity extends Activity {
                     Uri.Builder builder = Uri.parse("https://api.jamendo.com/v3.0/" + endpoint + "/").buildUpon()
                         .appendQueryParameter("client_id", clientId == null ? "" : clientId.trim())
                         .appendQueryParameter("format", "json")
-                        .appendQueryParameter("limit", "30")
+                        .appendQueryParameter("limit", "200")
                         .appendQueryParameter("audioformat", "mp32")
                         .appendQueryParameter("imagesize", "300")
                         .appendQueryParameter("type", "single albumtrack");
@@ -161,8 +161,15 @@ public class MainActivity extends Activity {
                         for (int i = 0; i < source.length(); i++) {
                             JSONObject item = source.optJSONObject(i);
                             if (item == null) continue;
-                            String audioUrl = item.optString("audio", "");
-                            if (audioUrl.isEmpty()) continue;
+                            String jamendoTrackId = item.optString("id", "");
+                            if (jamendoTrackId.isEmpty()) continue;
+                            // Use Jamendo's dedicated full-track stream endpoint, not a short preview URL.
+                            String audioUrl = Uri.parse("https://api.jamendo.com/v3.0/tracks/file/").buildUpon()
+                                .appendQueryParameter("client_id", clientId == null ? "" : clientId.trim())
+                                .appendQueryParameter("id", jamendoTrackId)
+                                .appendQueryParameter("action", "stream")
+                                .appendQueryParameter("audioformat", "mp32")
+                                .build().toString();
                             JSONObject track = new JSONObject();
                             track.put("trackId", "jm_" + item.optString("id", ""));
                             track.put("trackName", item.optString("name", "Без названия"));
