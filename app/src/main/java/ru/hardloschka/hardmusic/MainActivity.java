@@ -1,12 +1,18 @@
 package ru.hardloschka.hardmusic;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import androidx.core.app.ActivityCompat;
 
 import org.json.JSONObject;
 
@@ -23,16 +29,23 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private WebView webView;
     private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private static volatile WebView activeWebView;
+
+    public static void dispatchMediaAction(String action) {
+        WebView view = activeWebView;
+        if (view != null) view.post(() -> view.evaluateJavascript("window.onNativeMediaAction && window.onNativeMediaAction(" + JSONObject.quote(action) + ")", null));
+    }
 
     @Override
     @SuppressWarnings("SetJavaScriptEnabled")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setFlags(
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        );
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
+        }
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         webView = new WebView(this);
+        activeWebView = webView;
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
@@ -42,11 +55,8 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         setContentView(webView);
-        if (savedInstanceState == null) {
-            webView.loadUrl("file:///android_asset/www/index.html");
-        } else {
-            webView.restoreState(savedInstanceState);
-        }
+        if (savedInstanceState == null) webView.loadUrl("file:///android_asset/www/index.html");
+        else webView.restoreState(savedInstanceState);
     }
 
     public class MusicApiBridge {
@@ -82,33 +92,43 @@ public class MainActivity extends Activity {
                 }
                 final String result = response;
                 runOnUiThread(() -> {
-                    if (webView != null) {
-                        webView.evaluateJavascript("window.onMusicSearchResult(" + requestId + "," + JSONObject.quote(result) + ")", null);
-                    }
+                    if (webView != null) webView.evaluateJavascript("window.onMusicSearchResult(" + requestId + "," + JSONObject.quote(result) + ")", null);
                 });
             });
         }
+
+        @JavascriptInterface
+        public void updateTrack(String title, String artist) {
+            Intent intent = new Intent(MainActivity.this, MusicPlaybackService.class);
+            intent.setAction(MusicPlaybackService.ACTION_METADATA);
+            intent.putExtra("title", title);
+            intent.putExtra("artist", artist);
+            startService(intent);
+        }
+
+        @JavascriptInterface
+        public void setPlaying(boolean playing) {
+            Intent intent = new Intent(MainActivity.this, MusicPlaybackService.class);
+            intent.setAction(playing ? MusicPlaybackService.ACTION_PLAY : MusicPlaybackService.ACTION_PAUSE);
+            if (Build.VERSION.SDK_INT >= 26 && playing) startForegroundService(intent);
+            else startService(intent);
+        }
     }
 
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        webView.saveState(outState);
+    @Override protected void onSaveInstanceState(Bundle outState) {
+        if (webView != null) webView.saveState(outState);
         super.onSaveInstanceState(outState);
     }
 
-    @Override
-    public void onBackPressed() {
+    @Override public void onBackPressed() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 
-    @Override
-    protected void onDestroy() {
+    @Override protected void onDestroy() {
+        if (activeWebView == webView) activeWebView = null;
         network.shutdownNow();
-        if (webView != null) {
-            webView.destroy();
-            webView = null;
-        }
+        if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
 }
