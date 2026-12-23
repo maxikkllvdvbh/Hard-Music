@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
                     response = body.toString();
                     new JSONObject(response);
                 } catch (Exception e) {
-                    response = "{\\"error\\":" + JSONObject.quote(e.getMessage() == null ? "Network error" : e.getMessage()) + "}";
+                    response = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Network error" : e.getMessage()) + "}";
                 } finally {
                     if (connection != null) connection.disconnect();
                 }
