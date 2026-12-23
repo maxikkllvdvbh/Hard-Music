@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private class MusicApiBridge {
+    public class MusicApiBridge {
         @JavascriptInterface
         public void search(String term, int requestId) {
             network.execute(() -> {
