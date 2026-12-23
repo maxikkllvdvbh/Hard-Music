@@ -98,3 +98,5 @@ input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:
 .track-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}.track-actions button{width:34px;height:34px;border-radius:50%;font-size:13px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}
 .track-actions .download-btn{color:#cbd8f8;font-size:17px}.track-actions .downloaded{color:#a7e5c1;border-color:rgba(120,220,165,.35)}
 .track-info{flex:1 1 0;width:0;min-width:0}.track{gap:9px}
+
+.top-actions{display:flex;gap:8px}.import-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:15px 16px;border-radius:19px}.import-panel b,.import-panel small{display:block}.import-panel b{font-size:13px}.import-panel small{font-size:10px;color:#a6adbd;margin-top:5px;line-height:1.4}.import-panel button{flex-shrink:0;padding:11px 13px;border-radius:13px;background:#dce7ff;color:#151925;font-size:11px;font-weight:800}.feature-card.installed{background:linear-gradient(135deg,rgba(91,145,131,.3),rgba(255,255,255,.045))}.track-actions .row-like{font-size:18px;color:#aab3c8}.track-actions .row-like.active{color:#ff789b}
