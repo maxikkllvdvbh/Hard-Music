@@ -76,3 +76,12 @@ input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:
 @media(min-width:600px){.app{padding-left:28px;padding-right:28px}.hero{padding:34px 32px}.player{padding-left:19px;padding-right:19px}}
 @media(prefers-reduced-motion:no-preference){button,.track{transition:transform .18s ease,border-color .18s ease,background .18s ease}.track:active,button:active{transform:scale(.975)}}
 @supports not ((backdrop-filter:blur(2px))){.glass,.track,.player{background:rgba(24,26,36,.96)}}
+
+/* Compact result rows: keep the play control visible on narrow phones. */
+.tracks,.track{width:100%;min-width:0}
+.track{overflow:hidden;gap:9px;padding:8px}
+.track img{width:46px;height:46px;flex:0 0 46px}
+.track-info{flex:1 1 0;width:0;min-width:0;overflow:hidden}
+.track-info strong{font-size:12px;max-width:100%;display:block}
+.track-info span{font-size:9px;max-width:100%;display:block}
+.track button{width:36px;height:36px;flex:0 0 36px}
