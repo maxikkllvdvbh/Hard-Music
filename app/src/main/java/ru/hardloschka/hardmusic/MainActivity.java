@@ -203,6 +203,85 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void searchAudius(String term, int requestId, String mode) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    Uri.Builder builder = Uri.parse("https://api.audius.co/v1/tracks/search").buildUpon()
+                        .appendQueryParameter("limit", "50");
+                    if ("popular".equals(mode) || "wave".equals(mode)) builder.appendQueryParameter("sort_method", "popular");
+                    else if ("new".equals(mode)) builder.appendQueryParameter("sort_method", "recent");
+                    else builder.appendQueryParameter("sort_method", "relevant");
+                    String query = term == null ? "" : term.trim();
+                    if (query.isEmpty()) {
+                        if ("popular".equals(mode)) query = "popular";
+                        else if ("new".equals(mode)) query = "new releases";
+                        else query = "electronic hip hop pop";
+                    }
+                    builder.appendQueryParameter("query", query);
+                    URL url = new URL(builder.build().toString());
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(25000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "HardMusic/2.0 Android");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream == null) throw new Exception("Audius HTTP " + code);
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    if (code < 200 || code >= 300) throw new Exception("Audius HTTP " + code);
+                    JSONObject root = new JSONObject(body.toString());
+                    org.json.JSONArray source = root.optJSONArray("data");
+                    org.json.JSONArray normalized = new org.json.JSONArray();
+                    if (source != null) {
+                        for (int i = 0; i < source.length(); i++) {
+                            JSONObject item = source.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("id", "");
+                            if (id.isEmpty()) continue;
+                            JSONObject user = item.optJSONObject("user");
+                            JSONObject artwork = item.optJSONObject("artwork");
+                            String image = "";
+                            if (artwork != null) image = artwork.optString("150x150", artwork.optString("480x480", ""));
+                            String streamUrl = Uri.parse("https://api.audius.co/v1/tracks/" + Uri.encode(id) + "/stream").buildUpon()
+                                .appendQueryParameter("skip_play_count", "true").build().toString();
+                            JSONObject track = new JSONObject();
+                            track.put("trackId", "au_" + id);
+                            track.put("trackName", item.optString("title", "Без названия"));
+                            track.put("artistName", user == null ? "Audius" : user.optString("name", "Audius"));
+                            track.put("collectionName", item.optString("album_name", ""));
+                            track.put("artworkUrl100", image);
+                            track.put("previewUrl", streamUrl);
+                            track.put("duration", item.optInt("duration", 0));
+                            track.put("source", "audius");
+                            track.put("shareUrl", item.optString("permalink", ""));
+                            normalized.put(track);
+                        }
+                    }
+                    JSONObject result = new JSONObject();
+                    result.put("resultCount", normalized.length());
+                    result.put("results", normalized);
+                    response = result.toString();
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Audius network error" : e.getMessage())).toString();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onMusicSearchResult(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
+        @JavascriptInterface
         public void search(String term, int requestId) {
             network.execute(() -> {
                 HttpURLConnection connection = null;
