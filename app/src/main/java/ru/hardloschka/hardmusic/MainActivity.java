@@ -2,7 +2,10 @@ package ru.hardloschka.hardmusic;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Intent;\nimport android.net.Uri;\nimport java.io.File;\nimport java.io.FileOutputStream;
+import android.content.Intent;
+import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -29,7 +32,8 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private WebView webView;
     private final ExecutorService network = Executors.newSingleThreadExecutor();
-    private static volatile WebView activeWebView;\n    private static final int PICK_AUDIO = 2204;
+    private static volatile WebView activeWebView;
+    private static final int PICK_AUDIO = 2204;
 
     public static void dispatchMediaAction(String action) {
         WebView view = activeWebView;
@@ -60,7 +64,36 @@ public class MainActivity extends Activity {
         else webView.restoreState(savedInstanceState);
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {\n        super.onActivityResult(requestCode, resultCode, data);\n        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {\n            network.execute(() -> {\n                org.json.JSONArray imported = new org.json.JSONArray();\n                try {\n                    if (data.getClipData() != null) {\n                        for (int i=0;i<data.getClipData().getItemCount();i++) copyPicked(data.getClipData().getItemAt(i).getUri(), imported);\n                    } else if (data.getData() != null) copyPicked(data.getData(), imported);\n                } catch (Exception ignored) {}\n                String payload = imported.toString();\n                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.onLocalTracksImported(" + JSONObject.quote(payload) + ")", null); });\n            });\n        }\n    }\n\n    private void copyPicked(Uri uri, org.json.JSONArray out) throws Exception {\n        String name = "Трек";\n        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); }\n        String safe = name == null ? "Трек" : name.replaceAll("[^\\\\p{L}\\\\p{N}._ -]", "_");\n        String id = java.util.UUID.randomUUID().toString();\n        File dir = new File(getFilesDir(), "local_music"); if (!dir.exists()) dir.mkdirs();\n        File target = new File(dir, id + ".audio");\n        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream fileOut = new FileOutputStream(target)) { if (in == null) throw new Exception("Cannot open audio"); byte[] b = new byte[16384]; int n; while ((n=in.read(b))!=-1) fileOut.write(b,0,n); }\n        String title = safe.replaceFirst("\\\\.[^.]+$", "");\n        JSONObject item = new JSONObject(); item.put("localId", id); item.put("trackName", title); item.put("artistName", "Моя музыка"); item.put("localUrl", Uri.fromFile(target).toString()); out.put(item);\n    }\n\n    public class MusicApiBridge {\n        @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_AUDIO && resultCode == RESULT_OK && data != null) {
+            network.execute(() -> {
+                org.json.JSONArray imported = new org.json.JSONArray();
+                try {
+                    if (data.getClipData() != null) {
+                        for (int i=0;i<data.getClipData().getItemCount();i++) copyPicked(data.getClipData().getItemAt(i).getUri(), imported);
+                    } else if (data.getData() != null) copyPicked(data.getData(), imported);
+                } catch (Exception ignored) {}
+                String payload = imported.toString();
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.onLocalTracksImported(" + JSONObject.quote(payload) + ")", null); });
+            });
+        }
+    }
+
+    private void copyPicked(Uri uri, org.json.JSONArray out) throws Exception {
+        String name = "Трек";
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); }
+        String safe = name == null ? "Трек" : name.replaceAll("[^\\p{L}\\p{N}._ -]", "_");
+        String id = java.util.UUID.randomUUID().toString();
+        File dir = new File(getFilesDir(), "local_music"); if (!dir.exists()) dir.mkdirs();
+        File target = new File(dir, id + ".audio");
+        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream fileOut = new FileOutputStream(target)) { if (in == null) throw new Exception("Cannot open audio"); byte[] b = new byte[16384]; int n; while ((n=in.read(b))!=-1) fileOut.write(b,0,n); }
+        String title = safe.replaceFirst("\\.[^.]+$", "");
+        JSONObject item = new JSONObject(); item.put("localId", id); item.put("trackName", title); item.put("artistName", "Моя музыка"); item.put("localUrl", Uri.fromFile(target).toString()); out.put(item);
+    }
+
+    public class MusicApiBridge {
+        @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
         @JavascriptInterface
         public void search(String term, int requestId) {
             network.execute(() -> {
