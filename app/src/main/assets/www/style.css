@@ -116,3 +116,13 @@ input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:
 .buttons button.mode-active{color:#e2eaff;text-shadow:0 0 12px #aabfff;background:rgba(195,210,255,.15);border:1px solid rgba(210,222,255,.22)}
 .track img{background:linear-gradient(145deg,#293044,#141722)}
 .track-actions button:disabled{opacity:.55;cursor:default}
+
+
+/* Strictly vertical mobile layout: no sideways page or genre scrolling. */
+html,body{width:100%;max-width:100%;overflow-x:clip;overscroll-behavior-x:none}
+.app{width:100%;max-width:760px;min-width:0;overflow-x:clip}
+.topbar,.hero,.search,.section,.tracks,.track,.player,.settings-panel,.import-panel{max-width:100%;min-width:0}
+.genre-row{display:flex;flex-wrap:wrap;overflow:visible;max-width:100%;white-space:normal;touch-action:pan-y}
+.genre-chip{flex-shrink:1;max-width:100%;white-space:normal}
+.feature-grid{min-width:0;max-width:100%}
+.track-actions{min-width:0}
