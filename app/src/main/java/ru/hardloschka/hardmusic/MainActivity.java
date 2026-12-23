@@ -340,8 +340,9 @@ public class MainActivity extends Activity {
                 HttpURLConnection connection = null;
                 String response;
                 try {
-                    Uri.Builder builder = Uri.parse("https://api.audius.co/v1/tracks/search").buildUpon()
-                        .appendQueryParameter("limit", "50");
+                    Uri.Builder builder = Uri.parse("https://discoveryprovider.audius.co/v1/tracks/search").buildUpon()
+                        .appendQueryParameter("limit", "50")
+                        .appendQueryParameter("app_name", "HardMusic");
                     if ("popular".equals(mode) || "wave".equals(mode)) builder.appendQueryParameter("sort_method", "popular");
                     else if ("new".equals(mode)) builder.appendQueryParameter("sort_method", "recent");
                     else builder.appendQueryParameter("sort_method", "relevant");
