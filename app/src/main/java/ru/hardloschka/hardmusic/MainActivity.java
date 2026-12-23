@@ -98,6 +98,53 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean hasOffline(String trackId) {
+            return offlineFile(trackId).exists();
+        }
+
+        @JavascriptInterface
+        public String getOfflineUrl(String trackId) {
+            java.io.File file = offlineFile(trackId);
+            return file.exists() ? android.net.Uri.fromFile(file).toString() : "";
+        }
+
+        @JavascriptInterface
+        public void downloadPreview(String previewUrl, String trackId) {
+            network.execute(() -> {
+                boolean ok = false;
+                HttpURLConnection connection = null;
+                java.io.File target = offlineFile(trackId);
+                try {
+                    if (previewUrl == null || !previewUrl.startsWith("https://") || !trackId.matches("[0-9]{1,20}")) throw new Exception("Invalid download");
+                    java.io.File dir = target.getParentFile();
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create storage");
+                    URL url = new URL(previewUrl);
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(20000);
+                    connection.setInstanceFollowRedirects(true);
+                    try (InputStream in = connection.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
+                        byte[] buffer = new byte[8192]; int n; long total = 0;
+                        while ((n = in.read(buffer)) != -1) { total += n; if (total > 15 * 1024 * 1024) throw new Exception("File too large"); out.write(buffer, 0, n); }
+                        out.flush();
+                    }
+                    ok = target.exists() && target.length() > 0;
+                } catch (Exception e) {
+                    if (target.exists()) target.delete();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final boolean success = ok;
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript("window.onPreviewSaved(" + JSONObject.quote(trackId) + "," + success + ")", null); });
+            });
+        }
+
+        private java.io.File offlineFile(String trackId) {
+            String safe = trackId != null && trackId.matches("[0-9]{1,20}") ? trackId : "invalid";
+            return new java.io.File(new java.io.File(getFilesDir(), "previews"), safe + ".m4a");
+        }
+
+        @JavascriptInterface
         public void updateTrack(String title, String artist) {
             Intent intent = new Intent(MainActivity.this, MusicPlaybackService.class);
             intent.setAction(MusicPlaybackService.ACTION_METADATA);
