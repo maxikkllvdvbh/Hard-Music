@@ -106,11 +106,8 @@ public class MainActivity extends Activity {
 
     public class MusicApiBridge {
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
-        // Jamendo's public test key is for development only; configure your own Client ID for release.
-        private static final String JAMENDO_CLIENT_ID = "709fa152";
-
         @JavascriptInterface
-        public void searchJamendo(String term, int requestId, String mode) {
+        public void searchJamendo(String term, int requestId, String mode, String clientId) {
             network.execute(() -> {
                 HttpURLConnection connection = null;
                 String response;
