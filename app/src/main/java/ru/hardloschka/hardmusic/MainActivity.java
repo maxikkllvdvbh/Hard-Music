@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
                 try {
                     String endpoint = "tracks";
                     Uri.Builder builder = Uri.parse("https://api.jamendo.com/v3.0/" + endpoint + "/").buildUpon()
-                        .appendQueryParameter("client_id", JAMENDO_CLIENT_ID)
+                        .appendQueryParameter("client_id", clientId == null ? "" : clientId.trim())
                         .appendQueryParameter("format", "json")
                         .appendQueryParameter("limit", "30")
                         .appendQueryParameter("audioformat", "mp32")
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "HardMusic/1.4 Android");
+                    connection.setRequestProperty("User-Agent", "HardMusic/1.6 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Jamendo HTTP " + code);
