@@ -100,3 +100,19 @@ input[type=range]::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:
 .track-info{flex:1 1 0;width:0;min-width:0}.track{gap:9px}
 
 .top-actions{display:flex;gap:8px}.import-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:15px 16px;border-radius:19px}.import-panel b,.import-panel small{display:block}.import-panel b{font-size:13px}.import-panel small{font-size:10px;color:#a6adbd;margin-top:5px;line-height:1.4}.import-panel button{flex-shrink:0;padding:11px 13px;border-radius:13px;background:#dce7ff;color:#151925;font-size:11px;font-weight:800}.feature-card.installed{background:linear-gradient(135deg,rgba(91,145,131,.3),rgba(255,255,255,.045))}.track-actions .row-like{font-size:18px;color:#aab3c8}.track-actions .row-like.active{color:#ff789b}
+
+/* Settings and player modes */
+.settings-panel{margin-top:12px;padding:15px 16px;border-radius:19px}
+.settings-panel[hidden]{display:none}
+.settings-title{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.settings-title button{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);font-size:20px}
+.settings-panel p{margin:8px 0 11px;color:#a6adbd;font-size:10px;line-height:1.45}
+.settings-panel input{width:100%;padding:12px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.2);color:#fff;outline:none;font-size:12px}
+.settings-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.settings-actions button{padding:10px 13px;border-radius:12px;background:#dce7ff;color:#151925;font-size:11px;font-weight:800}
+.settings-actions a{color:#c8d6ff;font-size:10px;text-decoration:none}
+.settings-panel>small{display:block;margin-top:9px;color:#a6adbd;font-size:9px;line-height:1.4}
+.feature-card.recent{background:linear-gradient(135deg,rgba(115,119,155,.3),rgba(255,255,255,.045))}
+.buttons button.mode-active{color:#e2eaff;text-shadow:0 0 12px #aabfff;background:rgba(195,210,255,.15);border:1px solid rgba(210,222,255,.22)}
+.track img{background:linear-gradient(145deg,#293044,#141722)}
+.track-actions button:disabled{opacity:.55;cursor:default}
