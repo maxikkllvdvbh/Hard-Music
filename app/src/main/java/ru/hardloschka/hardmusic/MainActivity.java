@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
                 HttpURLConnection connection = null;
                 String response;
                 try {
-                    String endpoint = "popular".equals(mode) ? "charts/track" : "tracks";
+                    String endpoint = "tracks";
                     Uri.Builder builder = Uri.parse("https://api.jamendo.com/v3.0/" + endpoint + "/").buildUpon()
                         .appendQueryParameter("client_id", JAMENDO_CLIENT_ID)
                         .appendQueryParameter("format", "json")
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
                         .appendQueryParameter("imagesize", "300")
                         .appendQueryParameter("type", "single albumtrack");
                     if ("popular".equals(mode)) {
-                        builder.appendQueryParameter("order", "trending");
+                        builder.appendQueryParameter("order", "popularity_month");
                     } else if ("new".equals(mode)) {
                         builder.appendQueryParameter("order", "releasedate_desc");
                     } else if ("wave".equals(mode)) {
@@ -143,7 +143,8 @@ public class MainActivity extends Activity {
                     JSONObject root = new JSONObject(body.toString());
                     JSONObject headers = root.optJSONObject("headers");
                     if (headers != null && !"success".equalsIgnoreCase(headers.optString("status", "success"))) {
-                        throw new Exception(headers.optString("error_message", "Jamendo API error"));
+                        throw new Exception("Jamendo API " + headers.optInt("code", -1) + ": " +
+                            headers.optString("error_message", "API returned an error"));
                     }
                     org.json.JSONArray source = root.optJSONArray("results");
                     org.json.JSONArray normalized = new org.json.JSONArray();
