@@ -110,9 +110,16 @@ public class MainActivity extends Activity {
         public void openExternal(String url) {
             runOnUiThread(() -> {
                 try {
-                    if (url == null || !url.startsWith("https://www.youtube.com/")) return;
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    startActivity(intent);
+                    if (url == null || !url.startsWith("https://music.youtube.com/")) return;
+                    Uri uri = Uri.parse(url);
+                    Intent musicIntent = new Intent(Intent.ACTION_VIEW, uri);
+                    musicIntent.setPackage("com.google.android.apps.youtube.music");
+                    try {
+                        startActivity(musicIntent);
+                    } catch (Exception notInstalled) {
+                        Intent webIntent = new Intent(Intent.ACTION_VIEW, uri);
+                        startActivity(webIntent);
+                    }
                 } catch (Exception ignored) {}
             });
         }
