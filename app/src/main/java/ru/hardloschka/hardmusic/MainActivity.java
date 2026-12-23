@@ -94,6 +94,97 @@ public class MainActivity extends Activity {
 
     public class MusicApiBridge {
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
+        // Jamendo's public test key is for development only; configure your own Client ID for release.
+        private static final String JAMENDO_CLIENT_ID = "709fa152";
+
+        @JavascriptInterface
+        public void searchJamendo(String term, int requestId, String mode) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    String endpoint = "popular".equals(mode) ? "charts/track" : "tracks";
+                    Uri.Builder builder = Uri.parse("https://api.jamendo.com/v3.0/" + endpoint + "/").buildUpon()
+                        .appendQueryParameter("client_id", JAMENDO_CLIENT_ID)
+                        .appendQueryParameter("format", "json")
+                        .appendQueryParameter("limit", "30")
+                        .appendQueryParameter("audioformat", "mp32")
+                        .appendQueryParameter("imagesize", "300")
+                        .appendQueryParameter("type", "single albumtrack");
+                    if ("popular".equals(mode)) {
+                        builder.appendQueryParameter("order", "trending");
+                    } else if ("new".equals(mode)) {
+                        builder.appendQueryParameter("order", "releasedate_desc");
+                    } else if ("wave".equals(mode)) {
+                        builder.appendQueryParameter("fuzzytags", "pop hiphop electronic indie");
+                        builder.appendQueryParameter("boost", "popularity_month");
+                    } else if ("genre".equals(mode)) {
+                        builder.appendQueryParameter("fuzzytags", term == null ? "pop" : term);
+                        builder.appendQueryParameter("boost", "popularity_month");
+                    } else {
+                        builder.appendQueryParameter("search", term == null ? "" : term.trim());
+                    }
+                    URL url = new URL(builder.build().toString());
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(25000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "HardMusic/1.4 Android");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream == null) throw new Exception("Jamendo HTTP " + code);
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    if (code < 200 || code >= 300) throw new Exception("Jamendo HTTP " + code);
+                    JSONObject root = new JSONObject(body.toString());
+                    JSONObject headers = root.optJSONObject("headers");
+                    if (headers != null && !"success".equalsIgnoreCase(headers.optString("status", "success"))) {
+                        throw new Exception(headers.optString("error_message", "Jamendo API error"));
+                    }
+                    org.json.JSONArray source = root.optJSONArray("results");
+                    org.json.JSONArray normalized = new org.json.JSONArray();
+                    if (source != null) {
+                        for (int i = 0; i < source.length(); i++) {
+                            JSONObject item = source.optJSONObject(i);
+                            if (item == null) continue;
+                            String audioUrl = item.optString("audio", "");
+                            if (audioUrl.isEmpty()) continue;
+                            JSONObject track = new JSONObject();
+                            track.put("trackId", "jm_" + item.optString("id", ""));
+                            track.put("trackName", item.optString("name", "Без названия"));
+                            track.put("artistName", item.optString("artist_name", "Неизвестный исполнитель"));
+                            track.put("collectionName", item.optString("album_name", ""));
+                            track.put("artworkUrl100", item.optString("image", item.optString("album_image", "")));
+                            track.put("previewUrl", audioUrl);
+                            track.put("duration", item.optInt("duration", 0));
+                            track.put("source", "jamendo");
+                            track.put("licenseUrl", item.optString("license_ccurl", ""));
+                            track.put("downloadAllowed", item.optBoolean("audiodownload_allowed", false));
+                            track.put("shareUrl", item.optString("shareurl", ""));
+                            normalized.put(track);
+                        }
+                    }
+                    JSONObject result = new JSONObject();
+                    result.put("resultCount", normalized.length());
+                    result.put("results", normalized);
+                    response = result.toString();
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Jamendo network error" : e.getMessage())).toString();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onMusicSearchResult(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
         @JavascriptInterface
         public void search(String term, int requestId) {
             network.execute(() -> {
