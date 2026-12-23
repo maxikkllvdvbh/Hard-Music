@@ -107,6 +107,131 @@ public class MainActivity extends Activity {
     public class MusicApiBridge {
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
         @JavascriptInterface
+        public void openExternal(String url) {
+            runOnUiThread(() -> {
+                try {
+                    if (url == null || !url.startsWith("https://www.youtube.com/")) return;
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    startActivity(intent);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void searchYouTube(String term, int requestId, String mode, String apiKey) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    Uri.Builder builder = Uri.parse("https://www.googleapis.com/youtube/v3/search").buildUpon()
+                        .appendQueryParameter("part", "snippet").appendQueryParameter("type", "video")
+                        .appendQueryParameter("videoCategoryId", "10").appendQueryParameter("maxResults", "50")
+                        .appendQueryParameter("key", apiKey == null ? "" : apiKey.trim());
+                    String query = term == null ? "" : term.trim();
+                    if (query.isEmpty()) query = "popular music";
+                    builder.appendQueryParameter("q", query);
+                    if ("new".equals(mode)) builder.appendQueryParameter("order", "date");
+                    else if ("popular".equals(mode) || "wave".equals(mode)) builder.appendQueryParameter("order", "viewCount");
+                    else builder.appendQueryParameter("order", "relevance");
+                    URL url = new URL(builder.build().toString());
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(15000); connection.setReadTimeout(25000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream == null) throw new Exception("YouTube API HTTP " + code);
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line; while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    if (code < 200 || code >= 300) throw new Exception("YouTube API: " + body);
+                    JSONObject root = new JSONObject(body.toString());
+                    org.json.JSONArray source = root.optJSONArray("items"), normalized = new org.json.JSONArray();
+                    if (source != null) for (int i=0;i<source.length();i++) {
+                        JSONObject item=source.optJSONObject(i); if(item==null) continue;
+                        JSONObject id=item.optJSONObject("id"), snippet=item.optJSONObject("snippet");
+                        if(id==null||snippet==null) continue;
+                        String videoId=id.optString("videoId",""); if(videoId.isEmpty()) continue;
+                        JSONObject thumbs=snippet.optJSONObject("thumbnails"), medium=thumbs==null?null:thumbs.optJSONObject("medium");
+                        JSONObject track=new JSONObject();
+                        track.put("trackId","yt_"+videoId);
+                        track.put("trackName",snippet.optString("title","YouTube video"));
+                        track.put("artistName",snippet.optString("channelTitle","YouTube"));
+                        track.put("collectionName","YouTube");
+                        track.put("artworkUrl100",medium==null?"":medium.optString("url",""));
+                        track.put("source","youtube");
+                        track.put("shareUrl","https://www.youtube.com/watch?v="+videoId);
+                        normalized.put(track);
+                    }
+                    JSONObject result=new JSONObject(); result.put("resultCount",normalized.length()); result.put("results",normalized);
+                    response=result.toString();
+                } catch(Exception e) {
+                    response=new JSONObject(java.util.Collections.singletonMap("error",e.getMessage()==null?"YouTube search failed":e.getMessage())).toString();
+                } finally { if(connection!=null) connection.disconnect(); }
+                final String result=response;
+                runOnUiThread(()->{if(webView!=null)webView.evaluateJavascript("window.onMusicSearchResult("+requestId+","+JSONObject.quote(result)+")",null);});
+            });
+        }
+
+        @JavascriptInterface
+        public void searchSoundCloud(String term, int requestId, String mode, String clientId) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    String query=term==null?"":term.trim();
+                    if(query.isEmpty()) query="popular music";
+                    Uri.Builder builder=Uri.parse("https://api-v2.soundcloud.com/search/tracks").buildUpon()
+                        .appendQueryParameter("q",query).appendQueryParameter("limit","50")
+                        .appendQueryParameter("client_id",clientId==null?"":clientId.trim());
+                    if("popular".equals(mode)||"wave".equals(mode)) builder.appendQueryParameter("sort","popular");
+                    URL url=new URL(builder.build().toString());
+                    connection=(HttpURLConnection)url.openConnection();
+                    connection.setConnectTimeout(15000);connection.setReadTimeout(25000);
+                    connection.setRequestProperty("Accept","application/json");
+                    connection.setRequestProperty("User-Agent","Mozilla/5.0 HardMusic Android");
+                    int code=connection.getResponseCode();
+                    InputStream stream=code>=200&&code<300?connection.getInputStream():connection.getErrorStream();
+                    if(stream==null)throw new Exception("SoundCloud API HTTP "+code);
+                    StringBuilder body=new StringBuilder();
+                    try(BufferedReader reader=new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8))){String line;while((line=reader.readLine())!=null)body.append(line);}
+                    if(code<200||code>=300)throw new Exception("SoundCloud API: "+body);
+                    JSONObject root=new JSONObject(body.toString());
+                    org.json.JSONArray source=root.optJSONArray("collection"),normalized=new org.json.JSONArray();
+                    if(source!=null)for(int i=0;i<source.length();i++){
+                        JSONObject item=source.optJSONObject(i);if(item==null)continue;
+                        String id=item.optString("id","");if(id.isEmpty())continue;
+                        String streamUrl="";
+                        JSONObject media=item.optJSONObject("media");
+                        org.json.JSONArray trans=media==null?null:media.optJSONArray("transcodings");
+                        if(trans!=null)for(int k=0;k<trans.length();k++){
+                            JSONObject tr=trans.optJSONObject(k);if(tr==null)continue;
+                            JSONObject format=tr.optJSONObject("format");
+                            if(format!=null&&"progressive".equals(format.optString("protocol"))){streamUrl=tr.optString("url","");break;}
+                        }
+                        if(streamUrl.isEmpty())continue;
+                        JSONObject track=new JSONObject();
+                        track.put("trackId","sc_"+id);track.put("trackName",item.optString("title","SoundCloud track"));
+                        JSONObject user=item.optJSONObject("user");
+                        track.put("artistName",user==null?"SoundCloud":user.optString("username","SoundCloud"));
+                        track.put("collectionName","SoundCloud");
+                        track.put("artworkUrl100",item.optString("artwork_url",""));
+                        track.put("previewUrl",streamUrl+(streamUrl.contains("?")?"&":"?")+"client_id="+URLEncoder.encode(clientId,"UTF-8"));
+                        track.put("duration",item.optLong("duration",0)/1000);
+                        track.put("source","soundcloud");track.put("shareUrl",item.optString("permalink_url",""));
+                        normalized.put(track);
+                    }
+                    JSONObject result=new JSONObject();result.put("resultCount",normalized.length());result.put("results",normalized);
+                    response=result.toString();
+                }catch(Exception e){
+                    response=new JSONObject(java.util.Collections.singletonMap("error",e.getMessage()==null?"SoundCloud search failed":e.getMessage())).toString();
+                }finally{if(connection!=null)connection.disconnect();}
+                final String result=response;
+                runOnUiThread(()->{if(webView!=null)webView.evaluateJavascript("window.onMusicSearchResult("+requestId+","+JSONObject.quote(result)+")",null);});
+            });
+        }
+
+        @JavascriptInterface
         public void searchJamendo(String term, int requestId, String mode, String clientId) {
             network.execute(() -> {
                 HttpURLConnection connection = null;
