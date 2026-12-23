@@ -89,10 +89,8 @@ public class MusicPlaybackService extends Service {
     }
 
     private void updateNotification() {
-        if (playing) {
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            manager.notify(NOTIFICATION_ID, buildNotification());
-        }
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.notify(NOTIFICATION_ID, buildNotification());
     }
 
     private Notification buildNotification() {
