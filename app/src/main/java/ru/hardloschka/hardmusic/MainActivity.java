@@ -85,9 +85,21 @@ public class MainActivity extends Activity {
         try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (c != null && c.moveToFirst()) name = c.getString(0); }
         String safe = name == null ? "Трек" : name.replaceAll("[^\\p{L}\\p{N}._ -]", "_");
         String id = java.util.UUID.randomUUID().toString();
-        File dir = new File(getFilesDir(), "local_music"); if (!dir.exists()) dir.mkdirs();
-        File target = new File(dir, id + ".audio");
-        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream fileOut = new FileOutputStream(target)) { if (in == null) throw new Exception("Cannot open audio"); byte[] b = new byte[16384]; int n; while ((n=in.read(b))!=-1) fileOut.write(b,0,n); }
+        String extension = null;
+        int dot = safe.lastIndexOf('.');
+        if (dot >= 0 && dot < safe.length() - 1) extension = safe.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+        if (extension == null || !extension.matches("[a-z0-9]{1,8}")) {
+            String mime = getContentResolver().getType(uri);
+            extension = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
+        }
+        if (extension == null || !extension.matches("[a-zA-Z0-9]{1,8}")) extension = "mp3";
+        File dir = new File(getFilesDir(), "local_music"); if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create music folder");
+        File target = new File(dir, id + "." + extension);
+        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream fileOut = new FileOutputStream(target)) {
+            if (in == null) throw new Exception("Cannot open audio");
+            byte[] b = new byte[16384]; int n; long total = 0;
+            while ((n=in.read(b))!=-1) { total += n; if (total > 250L * 1024L * 1024L) throw new Exception("Audio file is too large"); fileOut.write(b,0,n); }
+        } catch (Exception e) { if (target.exists()) target.delete(); throw e; }
         String title = safe.replaceFirst("\\.[^.]+$", "");
         JSONObject item = new JSONObject(); item.put("localId", id); item.put("trackName", title); item.put("artistName", "Моя музыка"); item.put("localUrl", Uri.fromFile(target).toString()); out.put(item);
     }
