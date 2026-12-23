@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
         webView.getSettings().setAllowFileAccess(true);
+        webView.getSettings().setAllowFileAccessFromFileURLs(true);
         webView.getSettings().setAllowContentAccess(true);
         webView.addJavascriptInterface(new MusicApiBridge(), "AndroidMusic");
         webView.setWebViewClient(new WebViewClient());
