@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <title>Hard Music</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">H</span><span>HARD<span class="muted"> MUSIC</span></span></div>
+      <button class="icon-btn" id="favoritesTab" aria-label="Избранное">♡</button>
+    </header>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">ТВОЯ МУЗЫКА · ТВОЙ РИТМ</p>
+        <h1>Слушай<br><span>без границ.</span></h1>
+        <p class="sub">Находи треки, открывай новое и собирай свою коллекцию.</p>
+      </section>
+      <form class="search" id="searchForm"><span>⌕</span><input id="searchInput" type="search" placeholder="Трек, исполнитель или альбом" autocomplete="off"><button type="submit">Найти</button></form>
+      <section class="section">
+        <div class="section-head"><h2 id="listTitle">Популярное</h2><span id="status">ДЕМО-КАТАЛОГ</span></div>
+        <div id="tracks" class="tracks"><div class="empty">Введи название песни или исполнителя, чтобы найти музыку.</div></div>
+      </section>
+    </main>
+    <footer class="player">
+      <div class="now-playing">
+        <img id="cover" src="" alt="" hidden><div class="cover-placeholder" id="coverPlaceholder">♪</div>
+        <div class="track-meta"><strong id="trackName">Ничего не играет</strong><span id="artistName">Выбери трек</span></div>
+        <button class="like" id="likeBtn" aria-label="В избранное">♡</button>
+      </div>
+      <audio id="audio" preload="none"></audio>
+      <div class="controls"><span id="currentTime">0:00</span><input id="seek" type="range" min="0" max="100" value="0" aria-label="Позиция"><span id="duration">0:30</span></div>
+      <div class="buttons"><button id="prevBtn" aria-label="Предыдущий">|◀</button><button id="playBtn" class="play" aria-label="Воспроизвести">▶</button><button id="nextBtn" aria-label="Следующий">▶|</button></div>
+      <p class="notice">Доступны короткие ознакомительные фрагменты. Интернет нужен для поиска и прослушивания.</p>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
