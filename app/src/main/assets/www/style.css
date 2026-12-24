@@ -241,3 +241,13 @@ body{background:radial-gradient(ellipse at 82% 0%,rgba(107,83,168,.19),transpare
 .player.expanded .lyrics-panel{max-height:25vh}
 .player.expanded .lyrics-content{max-height:18vh}
 .buttons #lyricsBtn{border:1px solid #ffffff15;background:#ffffff0b;border-radius:50%;font-size:16px}
+
+
+/* SONORA playlist library */
+.feature-card.playlists{background:linear-gradient(135deg,#292b39,#18191f 80%)}
+.playlist-add{color:#d8caff!important;background:#a58bff16!important;border-color:#b8a7ff25!important;font-size:19px!important}
+.playlist-create{width:100%;padding:14px 16px;margin-bottom:10px;border-radius:15px;text-align:left;background:linear-gradient(110deg,#302744,#1b1b22);border:1px solid #b8a7ff2b;color:#eee8ff;font-size:13px;font-weight:800}
+.playlist-card{display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;margin:7px 0;border-radius:15px;background:#15161c;border:1px solid #ffffff10}
+.playlist-card-info{flex:1;min-width:0}.playlist-card-info b,.playlist-card-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist-card-info b{font-size:13px}.playlist-card-info small{margin-top:4px;color:#8e909b;font-size:10px}
+.playlist-card button{width:36px;height:36px;border-radius:50%;background:#ffffff0d;border:1px solid #ffffff12;color:#eee;font-size:17px}
+@media(max-width:390px){.track-actions{gap:3px}.track-actions button{width:30px;height:30px;flex-basis:30px}.track img{width:42px;height:42px;flex-basis:42px}}
