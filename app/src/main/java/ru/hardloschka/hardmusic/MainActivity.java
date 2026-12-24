@@ -460,7 +460,7 @@ public class MainActivity extends Activity {
                 try {
                     Uri shared = Uri.parse(shareUrl == null ? "" : shareUrl.trim());
                     String host = shared.getHost() == null ? "" : shared.getHost().toLowerCase(java.util.Locale.US);
-                    if (!("audius.co".equals(host) || "www.audius.co".equals(host) || "m.audius.co".equals(host))) {
+                    if (!"https".equalsIgnoreCase(shared.getScheme()) || !("audius.co".equals(host) || "www.audius.co".equals(host) || "m.audius.co".equals(host))) {
                         throw new Exception("Пока поддерживаются ссылки только на плейлисты Audius");
                     }
                     Uri resolve = Uri.parse("https://api.audius.co/v1/resolve").buildUpon()
@@ -503,6 +503,31 @@ public class MainActivity extends Activity {
                         }
                     }
                     if (playlistId.isEmpty()) throw new Exception("Не удалось распознать ссылку как плейлист Audius");
+                    HttpURLConnection detailsConnection = null;
+                    try {
+                        URL detailsUrl = new URL("https://api.audius.co/v1/playlists/" + Uri.encode(playlistId));
+                        detailsConnection = (HttpURLConnection) detailsUrl.openConnection();
+                        detailsConnection.setConnectTimeout(10000);
+                        detailsConnection.setReadTimeout(15000);
+                        detailsConnection.setRequestProperty("Accept", "application/json");
+                        int detailsCode = detailsConnection.getResponseCode();
+                        InputStream detailsStream = detailsCode >= 200 && detailsCode < 300 ? detailsConnection.getInputStream() : detailsConnection.getErrorStream();
+                        if (detailsStream != null) {
+                            StringBuilder detailsBody = new StringBuilder();
+                            try (BufferedReader reader = new BufferedReader(new InputStreamReader(detailsStream, StandardCharsets.UTF_8))) {
+                                String line; while ((line = reader.readLine()) != null) detailsBody.append(line);
+                            }
+                            JSONObject detailsRoot = new JSONObject(detailsBody.toString());
+                            org.json.JSONArray detailsData = detailsRoot.optJSONArray("data");
+                            if (detailsData != null && detailsData.length() > 0) {
+                                JSONObject details = detailsData.optJSONObject(0);
+                                if (details != null) playlistName = details.optString("playlist_name", playlistName);
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    } finally {
+                        if (detailsConnection != null) detailsConnection.disconnect();
+                    }
                     URL tracksUrl = new URL("https://api.audius.co/v1/playlists/" + Uri.encode(playlistId) + "/tracks?limit=100");
                     connection = (HttpURLConnection) tracksUrl.openConnection();
                     connection.setConnectTimeout(12000);
