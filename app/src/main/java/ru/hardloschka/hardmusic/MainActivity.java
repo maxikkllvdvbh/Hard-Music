@@ -111,15 +111,19 @@ public class MainActivity extends Activity {
         public void openExternal(String url) {
             runOnUiThread(() -> {
                 try {
-                    if (url == null || !url.startsWith("https://music.youtube.com/")) return;
+                    if (url == null || !url.startsWith("https://")) return;
                     Uri uri = Uri.parse(url);
-                    Intent musicIntent = new Intent(Intent.ACTION_VIEW, uri);
-                    musicIntent.setPackage("com.google.android.apps.youtube.music");
-                    try {
-                        startActivity(musicIntent);
-                    } catch (Exception notInstalled) {
-                        Intent webIntent = new Intent(Intent.ACTION_VIEW, uri);
-                        startActivity(webIntent);
+                    String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.US);
+                    if ("music.youtube.com".equals(host)) {
+                        Intent musicIntent = new Intent(Intent.ACTION_VIEW, uri);
+                        musicIntent.setPackage("com.google.android.apps.youtube.music");
+                        try { startActivity(musicIntent); }
+                        catch (Exception notInstalled) { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                    } else if ("youtube.com".equals(host) || "www.youtube.com".equals(host) || "youtu.be".equals(host)) {
+                        Intent videoIntent = new Intent(Intent.ACTION_VIEW, uri);
+                        videoIntent.setPackage("com.google.android.youtube");
+                        try { startActivity(videoIntent); }
+                        catch (Exception notInstalled) { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
                     }
                 } catch (Exception ignored) {}
             });
