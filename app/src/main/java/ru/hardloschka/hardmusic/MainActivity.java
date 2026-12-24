@@ -453,6 +453,54 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void fetchLyrics(String trackName, String artistName, int duration, int requestId) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    Uri.Builder builder = Uri.parse("https://lrclib.net/api/get").buildUpon()
+                        .appendQueryParameter("track_name", trackName == null ? "" : trackName)
+                        .appendQueryParameter("artist_name", artistName == null ? "" : artistName);
+                    if (duration > 0) builder.appendQueryParameter("duration", String.valueOf(duration));
+                    URL url = new URL(builder.build().toString());
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "SONORA/2.9 (Android music player)");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream == null) throw new Exception("Текст песни не найден");
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    if (code < 200 || code >= 300) throw new Exception("Текст песни не найден");
+                    JSONObject item = new JSONObject(body.toString());
+                    JSONObject result = new JSONObject();
+                    result.put("plainLyrics", item.optString("plainLyrics", ""));
+                    result.put("syncedLyrics", item.optString("syncedLyrics", ""));
+                    result.put("instrumental", item.optBoolean("instrumental", false));
+                    result.put("source", "LRCLIB");
+                    response = result.toString();
+                    if (item.optString("plainLyrics", "").isEmpty() && item.optString("syncedLyrics", "").isEmpty() && !item.optBoolean("instrumental", false)) {
+                        response = new JSONObject(java.util.Collections.singletonMap("error", "Текст для этого трека не найден")).toString();
+                    }
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Не удалось загрузить текст" : e.getMessage())).toString();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onLyricsResult(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
+        @JavascriptInterface
         public boolean hasOffline(String trackId) {
             return offlineFile(trackId).exists();
         }
