@@ -564,6 +564,7 @@ public class MainActivity extends Activity {
 
                     org.json.JSONArray tracks = new org.json.JSONArray();
                     String pageToken = null;
+                    boolean truncated = false;
                     for (int page = 0; page < 10; page++) {
                         Uri.Builder itemsUrl = Uri.parse("https://www.googleapis.com/youtube/v3/playlistItems").buildUpon()
                             .appendQueryParameter("part", "snippet,contentDetails")
@@ -605,6 +606,7 @@ public class MainActivity extends Activity {
                             }
                         }
                         pageToken = pageData.optString("nextPageToken", "");
+                        if (page == 9 && !pageToken.isEmpty()) truncated = true;
                         if (pageToken.isEmpty() || items == null || items.length() == 0) break;
                     }
                     if (tracks.length() == 0) throw new Exception("В плейлисте нет доступных видео");
@@ -612,7 +614,7 @@ public class MainActivity extends Activity {
                     result.put("name", playlistName);
                     result.put("tracks", tracks);
                     result.put("source", "youtube");
-                    result.put("truncated", tracks.length() >= 500);
+                    result.put("truncated", truncated);
                     response = result.toString();
                 } catch (Exception e) {
                     response = new JSONObject(java.util.Collections.singletonMap("error",
