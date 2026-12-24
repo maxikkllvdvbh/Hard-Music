@@ -226,3 +226,18 @@ body{background:radial-gradient(ellipse at 82% 0%,rgba(107,83,168,.19),transpare
 }
 @keyframes sonoraFloat{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 @keyframes sonoraGlow{0%,100%{box-shadow:0 4px 18px #0008,0 0 0 #b6a2ff00}50%{box-shadow:0 4px 18px #0008,0 0 22px #b6a2ff35}}
+
+
+/* SONORA lyrics experience */
+.lyrics-panel{position:relative;margin:14px 0 4px;padding:15px 15px 12px;border-radius:18px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);max-height:34vh;overflow:hidden;backdrop-filter:blur(20px)}
+.lyrics-panel[hidden]{display:none}
+.lyrics-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:13px}
+.lyrics-head button{width:30px;height:30px;border-radius:50%;background:#ffffff12;color:#fff;font-size:20px}
+.lyrics-content{max-height:25vh;overflow:auto;text-align:center;scrollbar-width:none;padding:8px 3px;color:#a6a6b1;font-size:14px;line-height:1.75;white-space:pre-wrap}
+.lyrics-content::-webkit-scrollbar{display:none}
+.lyric-line{margin:10px 0;transition:color .25s,transform .25s,font-size .25s;color:#888994;font-weight:600}
+.lyric-line.active{color:#fff;font-size:17px;transform:scale(1.025);text-shadow:0 0 20px #b8a7ff55}
+.lyrics-panel>small{display:block;text-align:center;color:#666873;font-size:8px;letter-spacing:.5px;margin-top:8px}
+.player.expanded .lyrics-panel{max-height:25vh}
+.player.expanded .lyrics-content{max-height:18vh}
+.buttons #lyricsBtn{border:1px solid #ffffff15;background:#ffffff0b;border-radius:50%;font-size:16px}
