@@ -453,6 +453,116 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void importAudiusPlaylist(String shareUrl, int requestId) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    Uri shared = Uri.parse(shareUrl == null ? "" : shareUrl.trim());
+                    String host = shared.getHost() == null ? "" : shared.getHost().toLowerCase(java.util.Locale.US);
+                    if (!("audius.co".equals(host) || "www.audius.co".equals(host) || "m.audius.co".equals(host))) {
+                        throw new Exception("Пока поддерживаются ссылки только на плейлисты Audius");
+                    }
+                    Uri resolve = Uri.parse("https://api.audius.co/v1/resolve").buildUpon()
+                        .appendQueryParameter("url", shared.toString()).build();
+                    URL resolveUrl = new URL(resolve.toString());
+                    connection = (HttpURLConnection) resolveUrl.openConnection();
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setInstanceFollowRedirects(false);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.0 Android");
+                    int code = connection.getResponseCode();
+                    String location = connection.getHeaderField("Location");
+                    String body = "";
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream != null) {
+                        StringBuilder text = new StringBuilder();
+                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                            String line; while ((line = reader.readLine()) != null) text.append(line);
+                        }
+                        body = text.toString();
+                    }
+                    connection.disconnect();
+                    connection = null;
+                    String playlistId = "";
+                    String playlistName = "Импортированный плейлист";
+                    if (location != null && location.contains("/playlists/")) {
+                        java.util.regex.Matcher match = java.util.regex.Pattern.compile("/playlists/([^/?]+)").matcher(location);
+                        if (match.find()) playlistId = match.group(1);
+                    }
+                    if (!body.isEmpty()) {
+                        JSONObject resolved = new JSONObject(body);
+                        JSONObject data = resolved.optJSONObject("data");
+                        if (data != null) {
+                            String type = data.optString("type", data.optString("entity_type", ""));
+                            if (type.toLowerCase(java.util.Locale.US).contains("playlist") || data.has("playlist_id")) {
+                                playlistId = data.optString("id", data.optString("playlist_id", playlistId));
+                                playlistName = data.optString("playlist_name", data.optString("title", playlistName));
+                            }
+                        }
+                    }
+                    if (playlistId.isEmpty()) throw new Exception("Не удалось распознать ссылку как плейлист Audius");
+                    URL tracksUrl = new URL("https://api.audius.co/v1/playlists/" + Uri.encode(playlistId) + "/tracks?limit=100");
+                    connection = (HttpURLConnection) tracksUrl.openConnection();
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(20000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.0 Android");
+                    int tracksCode = connection.getResponseCode();
+                    InputStream tracksStream = tracksCode >= 200 && tracksCode < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (tracksStream == null) throw new Exception("Не удалось загрузить список треков");
+                    StringBuilder tracksBody = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(tracksStream, StandardCharsets.UTF_8))) {
+                        String line; while ((line = reader.readLine()) != null) tracksBody.append(line);
+                    }
+                    if (tracksCode < 200 || tracksCode >= 300) throw new Exception("Audius HTTP " + tracksCode);
+                    JSONObject root = new JSONObject(tracksBody.toString());
+                    JSONObject meta = root.optJSONObject("playlist");
+                    if (meta != null) playlistName = meta.optString("playlist_name", playlistName);
+                    org.json.JSONArray source = root.optJSONArray("data");
+                    org.json.JSONArray tracks = new org.json.JSONArray();
+                    if (source != null) {
+                        for (int i = 0; i < source.length(); i++) {
+                            JSONObject item = source.optJSONObject(i);
+                            if (item == null) continue;
+                            String id = item.optString("id", "");
+                            if (id.isEmpty()) continue;
+                            JSONObject user = item.optJSONObject("user");
+                            JSONObject artwork = item.optJSONObject("artwork");
+                            String image = artwork == null ? "" : artwork.optString("150x150", artwork.optString("480x480", ""));
+                            JSONObject track = new JSONObject();
+                            track.put("trackId", "au_" + id);
+                            track.put("trackName", item.optString("title", "Без названия"));
+                            track.put("artistName", user == null ? "Audius" : user.optString("name", "Audius"));
+                            track.put("collectionName", playlistName);
+                            track.put("artworkUrl100", image);
+                            track.put("previewUrl", "https://api.audius.co/v1/tracks/" + Uri.encode(id) + "/stream?app_name=SONORA");
+                            track.put("duration", item.optInt("duration", 0));
+                            track.put("source", "audius");
+                            track.put("shareUrl", item.optString("permalink", ""));
+                            tracks.put(track);
+                        }
+                    }
+                    if (tracks.length() == 0) throw new Exception("В этом плейлисте нет доступных треков");
+                    JSONObject result = new JSONObject();
+                    result.put("name", playlistName);
+                    result.put("tracks", tracks);
+                    response = result.toString();
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Не удалось импортировать плейлист" : e.getMessage())).toString();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onAudiusPlaylistImported(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
+        @JavascriptInterface
         public void resolveSoundCloudStream(String transcodingUrl, int requestId) {
             network.execute(() -> {
                 HttpURLConnection connection = null;
