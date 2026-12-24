@@ -498,11 +498,15 @@ public class MainActivity extends Activity {
                     if (!body.isEmpty()) {
                         JSONObject resolved = new JSONObject(body);
                         JSONObject data = resolved.optJSONObject("data");
+                        if (data == null) {
+                            org.json.JSONArray resolvedItems = resolved.optJSONArray("data");
+                            if (resolvedItems != null && resolvedItems.length() > 0) data = resolvedItems.optJSONObject(0);
+                        }
                         if (data != null) {
                             String type = data.optString("type", data.optString("entity_type", ""));
-                            if (type.toLowerCase(java.util.Locale.US).contains("playlist") || data.has("playlist_id")) {
+                            if (type.toLowerCase(java.util.Locale.US).contains("playlist") || data.has("playlist_id") || data.has("playlist_name")) {
                                 playlistId = data.optString("id", data.optString("playlist_id", playlistId));
-                                playlistName = data.optString("playlist_name", data.optString("title", playlistName));
+                                playlistName = data.optString("playlist_name", data.optString("name", data.optString("title", playlistName)));
                             }
                         }
                     }
