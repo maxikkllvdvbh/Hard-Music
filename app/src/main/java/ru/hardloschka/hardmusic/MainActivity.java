@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
     }
 
     public class MusicApiBridge {
-        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.5"; } }
+        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.6"; } }
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
         @JavascriptInterface
         public void openExternal(String url) {
@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.6 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Audius HTTP " + code);
@@ -497,6 +497,130 @@ public class MainActivity extends Activity {
                 final String result = response;
                 runOnUiThread(() -> {
                     if (webView != null) webView.evaluateJavascript("window.onAudiusPlaylistImported(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
+        private JSONObject fetchYouTubeJson(String requestUrl) throws Exception {
+            HttpURLConnection request = null;
+            try {
+                request = (HttpURLConnection) new URL(requestUrl).openConnection();
+                request.setConnectTimeout(12000);
+                request.setReadTimeout(18000);
+                request.setRequestMethod("GET");
+                request.setRequestProperty("Accept", "application/json");
+                request.setRequestProperty("User-Agent", "SONORA/3.6 Android");
+                int code = request.getResponseCode();
+                InputStream stream = code >= 200 && code < 300 ? request.getInputStream() : request.getErrorStream();
+                if (stream == null) throw new Exception("YouTube API HTTP " + code);
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+                JSONObject json = new JSONObject(body.toString());
+                if (code < 200 || code >= 300) {
+                    JSONObject error = json.optJSONObject("error");
+                    String message = error == null ? "" : error.optString("message", "");
+                    if (message.isEmpty()) message = "YouTube API HTTP " + code;
+                    throw new Exception(message);
+                }
+                return json;
+            } finally {
+                if (request != null) request.disconnect();
+            }
+        }
+
+        @JavascriptInterface
+        public void importYouTubePlaylist(String shareUrl, String apiKey, int requestId) {
+            network.execute(() -> {
+                String response;
+                try {
+                    String key = apiKey == null ? "" : apiKey.trim();
+                    if (key.isEmpty()) throw new Exception("Добавь YouTube Data API Key в настройках SONORA");
+                    Uri shared = Uri.parse(shareUrl == null ? "" : shareUrl.trim());
+                    String host = shared.getHost() == null ? "" : shared.getHost().toLowerCase(java.util.Locale.US);
+                    boolean allowedHost = "youtube.com".equals(host) || "www.youtube.com".equals(host)
+                        || "m.youtube.com".equals(host) || "music.youtube.com".equals(host) || "youtu.be".equals(host);
+                    if (!"https".equalsIgnoreCase(shared.getScheme()) || !allowedHost) {
+                        throw new Exception("Нужна HTTPS-ссылка на YouTube");
+                    }
+                    String playlistId = shared.getQueryParameter("list");
+                    if (playlistId == null || !playlistId.matches("[A-Za-z0-9_-]{10,128}")) {
+                        throw new Exception("В ссылке не найден ID плейлиста YouTube");
+                    }
+
+                    String playlistName = "Плейлист YouTube";
+                    Uri.Builder detailsUrl = Uri.parse("https://www.googleapis.com/youtube/v3/playlists").buildUpon()
+                        .appendQueryParameter("part", "snippet")
+                        .appendQueryParameter("id", playlistId)
+                        .appendQueryParameter("key", key);
+                    JSONObject details = fetchYouTubeJson(detailsUrl.toString());
+                    org.json.JSONArray detailItems = details.optJSONArray("items");
+                    if (detailItems != null && detailItems.length() > 0) {
+                        JSONObject snippet = detailItems.optJSONObject(0) == null ? null : detailItems.optJSONObject(0).optJSONObject("snippet");
+                        if (snippet != null) playlistName = snippet.optString("title", playlistName);
+                    }
+
+                    org.json.JSONArray tracks = new org.json.JSONArray();
+                    String pageToken = null;
+                    for (int page = 0; page < 10; page++) {
+                        Uri.Builder itemsUrl = Uri.parse("https://www.googleapis.com/youtube/v3/playlistItems").buildUpon()
+                            .appendQueryParameter("part", "snippet,contentDetails")
+                            .appendQueryParameter("maxResults", "50")
+                            .appendQueryParameter("playlistId", playlistId)
+                            .appendQueryParameter("key", key);
+                        if (pageToken != null && !pageToken.isEmpty()) itemsUrl.appendQueryParameter("pageToken", pageToken);
+                        JSONObject pageData = fetchYouTubeJson(itemsUrl.toString());
+                        org.json.JSONArray items = pageData.optJSONArray("items");
+                        if (items != null) {
+                            for (int i = 0; i < items.length(); i++) {
+                                JSONObject item = items.optJSONObject(i);
+                                if (item == null) continue;
+                                JSONObject snippet = item.optJSONObject("snippet");
+                                JSONObject content = item.optJSONObject("contentDetails");
+                                JSONObject resource = snippet == null ? null : snippet.optJSONObject("resourceId");
+                                String videoId = resource == null ? "" : resource.optString("videoId", "");
+                                if (videoId.isEmpty() && content != null) videoId = content.optString("videoId", "");
+                                if (videoId.isEmpty()) continue;
+
+                                String title = snippet == null ? "Видео YouTube" : snippet.optString("title", "Видео YouTube");
+                                if ("Deleted video".equalsIgnoreCase(title) || "Private video".equalsIgnoreCase(title)) continue;
+                                JSONObject thumbnails = snippet == null ? null : snippet.optJSONObject("thumbnails");
+                                JSONObject thumb = thumbnails == null ? null : thumbnails.optJSONObject("high");
+                                if (thumb == null && thumbnails != null) thumb = thumbnails.optJSONObject("medium");
+                                if (thumb == null && thumbnails != null) thumb = thumbnails.optJSONObject("default");
+                                String image = thumb == null ? "" : thumb.optString("url", "");
+                                JSONObject track = new JSONObject();
+                                track.put("trackId", "yt_" + videoId);
+                                track.put("trackName", title);
+                                track.put("artistName", snippet == null ? "YouTube" : snippet.optString("videoOwnerChannelTitle", snippet.optString("channelTitle", "YouTube")));
+                                track.put("collectionName", playlistName);
+                                track.put("artworkUrl100", image);
+                                track.put("duration", 0);
+                                track.put("source", "youtube");
+                                track.put("downloadAllowed", false);
+                                track.put("shareUrl", "https://www.youtube.com/watch?v=" + videoId);
+                                tracks.put(track);
+                            }
+                        }
+                        pageToken = pageData.optString("nextPageToken", "");
+                        if (pageToken.isEmpty() || items == null || items.length() == 0) break;
+                    }
+                    if (tracks.length() == 0) throw new Exception("В плейлисте нет доступных видео");
+                    JSONObject result = new JSONObject();
+                    result.put("name", playlistName);
+                    result.put("tracks", tracks);
+                    result.put("source", "youtube");
+                    result.put("truncated", tracks.length() >= 500);
+                    response = result.toString();
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Не удалось импортировать плейлист YouTube" : e.getMessage())).toString();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onPlaylistImported(" + requestId + "," + JSONObject.quote(result) + ")", null);
                 });
             });
         }
