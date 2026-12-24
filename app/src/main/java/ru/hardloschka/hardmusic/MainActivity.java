@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
     }
 
     public class MusicApiBridge {
-        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.2"; } }
+        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.3"; } }
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
         @JavascriptInterface
         public void openExternal(String url) {
