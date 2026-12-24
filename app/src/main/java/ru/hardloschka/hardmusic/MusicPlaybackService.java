@@ -24,7 +24,7 @@ public class MusicPlaybackService extends Service {
     private static final String CHANNEL = "hard_music_playback";
     private static final int NOTIFICATION_ID = 41;
     private MediaSessionCompat session;
-    private String title = "Hard Music";
+    private String title = "SONORA";
     private String artist = "Выбери свой трек";
     private boolean playing;
 
@@ -48,7 +48,7 @@ public class MusicPlaybackService extends Service {
             if (ACTION_METADATA.equals(action)) {
                 title = intent.getStringExtra("title");
                 artist = intent.getStringExtra("artist");
-                if (title == null) title = "Hard Music";
+                if (title == null) title = "SONORA";
                 if (artist == null) artist = "";
                 updateMetadata();
             } else if (ACTION_PLAY.equals(action)) {
@@ -68,7 +68,7 @@ public class MusicPlaybackService extends Service {
         session.setMetadata(new MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
             .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
-            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "Hard Music")
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "SONORA")
             .build());
         updateNotification();
     }
