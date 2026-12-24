@@ -364,7 +364,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/2.0 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.4 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Audius HTTP " + code);
