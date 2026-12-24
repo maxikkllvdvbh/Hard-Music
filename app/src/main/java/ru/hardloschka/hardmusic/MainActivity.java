@@ -197,7 +197,7 @@ public class MainActivity extends Activity {
                     connection=(HttpURLConnection)url.openConnection();
                     connection.setConnectTimeout(15000);connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept","application/json");
-                    connection.setRequestProperty("User-Agent","Mozilla/5.0 HardMusic Android");
+                    connection.setRequestProperty("User-Agent","Mozilla/5.0 SONORA Android");
                     int code=connection.getResponseCode();
                     InputStream stream=code>=200&&code<300?connection.getInputStream():connection.getErrorStream();
                     if(stream==null)throw new Exception("SoundCloud API HTTP "+code);
@@ -272,7 +272,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "HardMusic/1.6 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/1.6 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Jamendo HTTP " + code);
@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
                 try {
                     Uri.Builder builder = Uri.parse("https://discoveryprovider.audius.co/v1/tracks/search").buildUpon()
                         .appendQueryParameter("limit", "50")
-                        .appendQueryParameter("app_name", "HardMusic");
+                        .appendQueryParameter("app_name", "SONORA");
                     if ("popular".equals(mode) || "wave".equals(mode)) builder.appendQueryParameter("sort_method", "popular");
                     else if ("new".equals(mode)) builder.appendQueryParameter("sort_method", "recent");
                     else builder.appendQueryParameter("sort_method", "relevant");
@@ -360,7 +360,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "HardMusic/2.0 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/2.0 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Audius HTTP " + code);
@@ -428,7 +428,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(20000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "HardMusic/1.0 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/1.0 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("HTTP " + code);
