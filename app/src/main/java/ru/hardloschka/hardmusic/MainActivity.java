@@ -453,6 +453,44 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void resolveSoundCloudStream(String transcodingUrl, int requestId) {
+            network.execute(() -> {
+                HttpURLConnection connection = null;
+                String response;
+                try {
+                    if (transcodingUrl == null || !transcodingUrl.startsWith("https://api-v2.soundcloud.com/")) throw new Exception("Недопустимый адрес потока");
+                    URL url = new URL(transcodingUrl);
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(12000);
+                    connection.setReadTimeout(18000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 SONORA Android");
+                    int code = connection.getResponseCode();
+                    InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                    if (stream == null) throw new Exception("SoundCloud не вернул аудиопоток");
+                    StringBuilder body = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) body.append(line);
+                    }
+                    if (code < 200 || code >= 300) throw new Exception("SoundCloud HTTP " + code);
+                    String streamUrl = new JSONObject(body.toString()).optString("url", "");
+                    if (!streamUrl.startsWith("https://")) throw new Exception("Поток недоступен");
+                    response = new JSONObject(java.util.Collections.singletonMap("url", streamUrl)).toString();
+                } catch (Exception e) {
+                    response = new JSONObject(java.util.Collections.singletonMap("error",
+                        e.getMessage() == null ? "Не удалось получить аудиопоток" : e.getMessage())).toString();
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+                final String result = response;
+                runOnUiThread(() -> {
+                    if (webView != null) webView.evaluateJavascript("window.onStreamResolved(" + requestId + "," + JSONObject.quote(result) + ")", null);
+                });
+            });
+        }
+
+        @JavascriptInterface
         public void fetchLyrics(String trackName, String artistName, int duration, int requestId) {
             network.execute(() -> {
                 HttpURLConnection connection = null;
