@@ -29,7 +29,7 @@
 - Каталог: Audius; SoundCloud и YouTube требуют пользовательские ключи.
 - YouTube сейчас открывает официальный клиент/браузер, а не играет как обычный аудиопоток внутри SONORA.
 - SoundCloud stream resolution реализован через transcoding endpoint.
-- Плейлисты импортируются только из Audius.
+- Плейлисты импортируются из Audius и публичные/доступные по ссылке YouTube через YouTube Data API; приватные YouTube требуют OAuth.
 - LRCLIB предоставляет plain/synced lyrics.
 - Offline: локальные аудиофайлы и разрешённые к скачиванию Audius-треки.
 - Полноценного DSP-эквалайзера, реверба и 8D нет.
