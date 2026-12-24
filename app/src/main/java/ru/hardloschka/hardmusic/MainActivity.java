@@ -398,6 +398,7 @@ public class MainActivity extends Activity {
                             track.put("previewUrl", streamUrl);
                             track.put("duration", item.optInt("duration", 0));
                             track.put("source", "audius");
+                            track.put("downloadAllowed", item.optBoolean("is_downloadable", item.optBoolean("downloadable", false)));
                             track.put("shareUrl", item.optString("permalink", ""));
                             normalized.put(track);
                         }
@@ -573,6 +574,7 @@ public class MainActivity extends Activity {
                             track.put("previewUrl", "https://api.audius.co/v1/tracks/" + Uri.encode(id) + "/stream?app_name=SONORA");
                             track.put("duration", item.optInt("duration", 0));
                             track.put("source", "audius");
+                            track.put("downloadAllowed", item.optBoolean("is_downloadable", item.optBoolean("downloadable", false)));
                             track.put("shareUrl", item.optString("permalink", ""));
                             tracks.put(track);
                         }
@@ -699,10 +701,16 @@ public class MainActivity extends Activity {
                 HttpURLConnection connection = null;
                 java.io.File target = offlineFile(trackId);
                 try {
-                    if (previewUrl == null || !previewUrl.startsWith("https://") || !trackId.matches("[0-9]{1,20}")) throw new Exception("Invalid download");
+                    if (trackId == null || !(trackId.matches("[0-9]{1,20}") || trackId.matches("au_[A-Za-z0-9_-]{1,80}"))) throw new Exception("Invalid track ID");
                     java.io.File dir = target.getParentFile();
                     if (!dir.exists() && !dir.mkdirs()) throw new Exception("Cannot create storage");
-                    URL url = new URL(previewUrl);
+                    String downloadUrl = previewUrl == null ? "" : previewUrl;
+                    if (trackId.startsWith("au_")) {
+                        String audiusId = trackId.substring(3);
+                        downloadUrl = "https://api.audius.co/v1/tracks/" + Uri.encode(audiusId) + "/download?app_name=SONORA";
+                    }
+                    if (!downloadUrl.startsWith("https://")) throw new Exception("Invalid download URL");
+                    URL url = new URL(downloadUrl);
                     connection = (HttpURLConnection) url.openConnection();
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(20000);
@@ -724,8 +732,9 @@ public class MainActivity extends Activity {
         }
 
         private java.io.File offlineFile(String trackId) {
-            String safe = trackId != null && trackId.matches("[0-9]{1,20}") ? trackId : "invalid";
-            return new java.io.File(new java.io.File(getFilesDir(), "previews"), safe + ".m4a");
+            String safe = trackId != null && (trackId.matches("[0-9]{1,20}") || trackId.matches("au_[A-Za-z0-9_-]{1,80}")) ? trackId : "invalid";
+            String extension = safe.startsWith("au_") ? ".mp3" : ".m4a";
+            return new java.io.File(new java.io.File(getFilesDir(), "previews"), safe + extension);
         }
 
         @JavascriptInterface
