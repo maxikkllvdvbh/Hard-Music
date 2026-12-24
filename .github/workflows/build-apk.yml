@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '22'
       - name: Test provider search
-        run: node --check app/src/main/assets/www/providers.js && node --check app/src/main/assets/www/app.js && node --test tests/*.test.cjs
+        run: node --check app/src/main/assets/www/providers.js && node --check app/src/main/assets/www/playlist-import.js && node --check app/src/main/assets/www/app.js && node --test tests/*.test.cjs
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
