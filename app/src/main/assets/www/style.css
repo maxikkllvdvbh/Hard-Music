@@ -251,3 +251,6 @@ body{background:radial-gradient(ellipse at 82% 0%,rgba(107,83,168,.19),transpare
 .playlist-card-info{flex:1;min-width:0}.playlist-card-info b,.playlist-card-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist-card-info b{font-size:13px}.playlist-card-info small{margin-top:4px;color:#8e909b;font-size:10px}
 .playlist-card button{width:36px;height:36px;border-radius:50%;background:#ffffff0d;border:1px solid #ffffff12;color:#eee;font-size:17px}
 @media(max-width:390px){.track-actions{gap:3px}.track-actions button{width:30px;height:30px;flex-basis:30px}.track img{width:42px;height:42px;flex-basis:42px}}
+
+.playlist-import{width:100%;padding:13px 16px;margin:0 0 12px;border-radius:15px;text-align:left;background:#171820;border:1px solid #ffffff13;color:#c9c1e6;font-size:12px;font-weight:700}
+.playlist-import:active{background:#24212e}
