@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
     }
 
     public class MusicApiBridge {
-        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.3"; } }
+        @JavascriptInterface public String getAppVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "3.5"; } }
         @JavascriptInterface public void openAudioPicker() { runOnUiThread(() -> { Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.setType("audio/*"); pick.addCategory(Intent.CATEGORY_OPENABLE); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); startActivityForResult(pick, PICK_AUDIO); }); }
         @JavascriptInterface
         public void openExternal(String url) {
@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/1.6 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Jamendo HTTP " + code);
@@ -364,7 +364,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(25000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/3.4 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Audius HTTP " + code);
@@ -433,7 +433,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(15000);
                     connection.setReadTimeout(20000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/1.0 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("HTTP " + code);
@@ -476,7 +476,7 @@ public class MainActivity extends Activity {
                     connection.setReadTimeout(18000);
                     connection.setInstanceFollowRedirects(false);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/3.2 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
                     int code = connection.getResponseCode();
                     String location = connection.getHeaderField("Location");
                     String body = "";
@@ -542,7 +542,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(12000);
                     connection.setReadTimeout(20000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/3.2 Android");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 Android");
                     int tracksCode = connection.getResponseCode();
                     InputStream tracksStream = tracksCode >= 200 && tracksCode < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (tracksStream == null) throw new Exception("Не удалось загрузить список треков");
@@ -650,7 +650,7 @@ public class MainActivity extends Activity {
                     connection.setConnectTimeout(12000);
                     connection.setReadTimeout(18000);
                     connection.setRequestProperty("Accept", "application/json");
-                    connection.setRequestProperty("User-Agent", "SONORA/3.2 (Android music player)");
+                    connection.setRequestProperty("User-Agent", "SONORA/3.5 (Android music player)");
                     int code = connection.getResponseCode();
                     InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
                     if (stream == null) throw new Exception("Текст песни не найден");
