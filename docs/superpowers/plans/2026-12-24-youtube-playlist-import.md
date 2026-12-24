@@ -15,36 +15,36 @@ Files:
 - Modify `app/src/main/assets/www/index.html`
 
 Steps:
-- [ ] Write tests first for YouTube playlist URL, youtu.be URL with list parameter, Audius URL, invalid URL, deceptive host and YouTube video URL without list ID.
-- [ ] Run test and observe expected failures because module does not exist.
-- [ ] Implement `SONORAPlaylistImport.parse(url)` returning `{provider, playlistId}` or null.
-- [ ] Load module before `app.js`.
-- [ ] Run full Node test suite and JS syntax checks.
+- [x] Write tests first for YouTube playlist URL, youtu.be URL with list parameter, Audius URL, invalid URL, deceptive host and YouTube video URL without list ID.
+- [x] Run test and observe expected failures because module does not exist.
+- [x] Implement `SONORAPlaylistImport.parse(url)` returning `{provider, playlistId}` or null.
+- [x] Load module before `app.js`.
+- [x] Run full Node test suite and JS syntax checks.
 
 ## Task 2 — UI dispatch and shared callback
 Files:
 - Modify `app/src/main/assets/www/app.js`
 
 Steps:
-- [ ] Route YouTube URLs to `AndroidMusic.importYouTubePlaylist(url, youtubeApiKey, requestId)`.
-- [ ] Route Audius URLs to existing `AndroidMusic.importAudiusPlaylist(url, requestId)`.
-- [ ] Reject unsupported URLs and missing YouTube API key before bridge calls.
-- [ ] Use shared `window.onPlaylistImported` callback while retaining an Audius callback alias for compatibility.
-- [ ] Update import button copy to mention YouTube and Audius.
-- [ ] Add a JS test for parser/dispatch contract if separable without DOM; otherwise parser tests are the pure seam.
+- [x] Route YouTube URLs to `AndroidMusic.importYouTubePlaylist(url, youtubeApiKey, requestId)`.
+- [x] Route Audius URLs to existing `AndroidMusic.importAudiusPlaylist(url, requestId)`.
+- [x] Reject unsupported URLs and missing YouTube API key before bridge calls.
+- [x] Use shared `window.onPlaylistImported` callback while retaining an Audius callback alias for compatibility.
+- [x] Update import button copy to mention YouTube and Audius.
+- [x] Add a JS test for parser/dispatch contract if separable without DOM; otherwise parser tests are the pure seam.
 
 ## Task 3 — Android YouTube API integration
 Files:
 - Modify `app/src/main/java/ru/hardloschka/hardmusic/MainActivity.java`
 
 Steps:
-- [ ] Add a private bounded HTTP JSON helper in MusicApiBridge.
-- [ ] Add `importYouTubePlaylist(String shareUrl, String apiKey, int requestId)`.
-- [ ] Validate HTTPS, allowlisted YouTube hosts and `list` query parameter.
-- [ ] Fetch playlist title via `playlists.list`; tolerate title lookup failure and use a fallback name.
-- [ ] Fetch `playlistItems.list` pages (50 each), max 10 pages, map available video items to current Track fields.
-- [ ] Send result/error via `window.onPlaylistImported`.
-- [ ] Keep API key out of logs and response payloads.
+- [x] Add a private bounded HTTP JSON helper in MusicApiBridge.
+- [x] Add `importYouTubePlaylist(String shareUrl, String apiKey, int requestId)`.
+- [x] Validate HTTPS, allowlisted YouTube hosts and `list` query parameter.
+- [x] Fetch playlist title via `playlists.list`; tolerate title lookup failure and use a fallback name.
+- [x] Fetch `playlistItems.list` pages (50 each), max 10 pages, map available video items to current Track fields.
+- [x] Send result/error via `window.onPlaylistImported`.
+- [x] Keep API key out of logs and response payloads.
 
 ## Task 4 — Version, CI and APK
 Files:
@@ -53,12 +53,12 @@ Files:
 - Modify `app/src/main/java/ru/hardloschka/hardmusic/MainActivity.java` (fallback version/user agent if present)
 
 Steps:
-- [ ] Bump versionName 3.6 and versionCode 26.
-- [ ] Update visible version tag and Android user agent to SONORA/3.6.
-- [ ] Run `node --check app/src/main/assets/www/playlist-import.js && node --check app/src/main/assets/www/app.js && node --test tests/*.test.cjs`.
-- [ ] Verify Jamendo references remain absent from active app files.
-- [ ] Trigger GitHub Actions; confirm tests and APK build success.
-- [ ] Download artifact and verify APK exists.
+- [x] Bump versionName 3.6 and versionCode 26.
+- [x] Update visible version tag and Android user agent to SONORA/3.6.
+- [x] Run `node --check app/src/main/assets/www/playlist-import.js && node --check app/src/main/assets/www/app.js && node --test tests/*.test.cjs`.
+- [x] Verify Jamendo references remain absent from active app files.
+- [x] Trigger GitHub Actions; confirm tests and APK build success.
+- [x] Download artifact and verify APK exists.
 
 ## Review focus
 - Host allowlisting must not accept `youtube.com.attacker.example`.
@@ -67,3 +67,14 @@ Steps:
 - Missing/deleted/private videos are skipped; a playlist with no usable videos returns a clear error.
 - Imported YouTube items must never be treated as downloadable audio.
 - Existing Audius imports and local playlists remain compatible.
+
+
+## Verification record
+- RED observed: run 51546179472 failed as expected because `playlist-import.js` did not exist; existing 7 tests passed and the new parser test file failed on the missing module.
+- GREEN observed: final run 51546443155 completed successfully on head `adbab4f45790a7322f52c4e35a8cd83fe53b7882`.
+- JavaScript syntax checks: providers.js, playlist-import.js and app.js passed.
+- Node tests: 14 passed, 0 failed.
+- Android debug APK build: success.
+- Artifact ID: 17752085913; ZIP size 2,368,549 bytes; extracted APK size 2,430,057 bytes.
+- APK path verified in runtime: `/mnt/data/sonora36-final/SONORA-3.6.apk`.
+- Review: self-review by author; no subagent review tool is available. No critical or important issue found in the reviewed implementation. Live import against a user-supplied YouTube API key and a physical Android device remains untested.
