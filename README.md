@@ -1,20 +1,19 @@
-# Hard Music
+# SONORA 3.7
 
-A dark, mobile-first Android music-player prototype.
+Android music-player prototype with a dark-glass mobile interface.
 
-## Android APK
-Every push to `main` starts a GitHub Actions build. When it finishes, open the repository's **Actions** tab, choose **Build Hard Music APK**, and download the `Hard-Music-debug` artifact. The APK is inside the downloaded ZIP.
+## Build
+Every push to `sonora-visual-refresh` triggers the Android APK workflow. Open the repository's Actions tab, select the latest successful run, and download the `Hard-Music-debug` artifact. The APK is inside the ZIP archive.
 
-## Current features
-- Android app shell with a bundled player interface
-- Search through the iTunes Search API
-- Short preview playback where Apple provides a preview
-- Favorites saved on the device
-- Play, pause, next, previous and seek controls
+## Included in this branch
+- Refined responsive dark-glass interface and compact mobile navigation
+- Search through the configured music providers
+- Favorites, playlists, imported local audio and offline files where the provider allows it
+- Queue, shuffle, repeat, lyrics panel and media notification bridge
+- Android debug APK build workflow
 
-## Important limitations
-This is not yet a full Yandex Music replacement. The current public catalog only supplies short previews, not full tracks. Full-length playback requires a licensed music provider and its API/authentication. The app needs internet for search and previews; the interface itself is bundled in the APK.
+## Honest catalog limitation
+Search providers have different playback rights and capabilities. The current Audius/SoundCloud/YouTube integrations do not guarantee that every search result can play as a full-length in-app track. YouTube results open in YouTube, SoundCloud requires stream resolution, and Audius availability depends on the track/provider. No UI change can turn a preview into a licensed full track. A dependable full-length catalog requires a provider that grants playback rights and a working API configuration.
 
-## Build locally
-Use JDK 17, Android SDK 35, Gradle 8.9 and Android Gradle Plugin 8.7.3:
-`gradle assembleDebug`
+## Build requirements
+JDK 17, Android SDK 35, Gradle 8.9.
